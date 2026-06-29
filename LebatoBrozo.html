@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Переводчик Лебато Брозо (Yandex GPT)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+    .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    textarea, input, button { width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+    button { background: #4CAF50; color: white; font-weight: bold; cursor: pointer; border: none; }
+    button:disabled { background: #aaa; }
+    .word-row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .word-row input { flex: 1; }
+    .delete-btn { background: red; color: white; border: none; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+    #dictionaryList { margin-top: 10px; max-height: 300px; overflow-y: auto; background: #fafafa; padding: 5px; border-radius: 5px; }
+    .dict-entry { display: flex; justify-content: space-between; background: #eef; padding: 5px; margin: 3px 0; border-radius: 4px; }
+    hr { margin: 20px 0; }
+    small { color: gray; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🌐 Переводчик ИИ: Лебато Брозо (Yandex GPT)</h2>
+    
+    <p>✅ Ключ и каталог уже встроены. Можно переводить!</p>
+
+    <hr>
+    
+    <h3>📚 Словарь (известные слова)</h3>
+    <div id="dictionaryList"></div>
+    <div class="word-row">
+      <input type="text" id="newSrc" placeholder="Слово на русском">
+      <input type="text" id="newLeb" placeholder="Перевод на Лебато">
+      <button onclick="addWord()" style="width: auto;">➕ Добавить</button>
+    </div>
+    <button onclick="exportDict()" style="width: auto; margin-right:5px;">💾 Экспорт словаря</button>
+    <button onclick="importDictPrompt()" style="width: auto;">📥 Импорт</button>
+
+    <hr>
+
+    <h3>🔄 Перевод</h3>
+    <textarea id="inputText" rows="3" placeholder="Введи текст на русском..."></textarea>
+    <button id="translateBtn" onclick="translateText()">✨ Перевести (придумать слова)</button>
+    <textarea id="outputText" rows="3" readonly placeholder="Здесь появится перевод..."></textarea>
+    
+    <p style="font-size:0.9em; color:gray;">ℹ️ Нейросеть сама додумает недостающие слова в стиле твоего языка.</p>
+  </div>
+
+  <script>
+    // ---------- ВСТРОЕННЫЕ ДАННЫЕ (твой ключ и Folder ID) ----------
+    const FOLDER_ID = 'b1gu5gd7obt4u95d9d9r';
+    const YA_KEY = 'AQVN3ZWkIoAaqX1dRL0RhtxaQJ9mb-5U4CnMJ6Ix';
+
+    // ---------- ВСТРОЕННЫЙ СЛОВАРЬ (все твои слова) ----------
+    const BUILTIN_DICT = {
+      "Здравствуйте": "Тапули",
+      "Привет": "Тапули",
+      "До свидания": "Пидадо",
+      "Пока": "Пидадо",
+      "Меня зовут": "Милетики панука",
+      "Друг": "Тифтарик",
+      "Ау": "Ластунья",
+      "Автограф": "Облигата",
+      "Заново": "Монахур",
+      "Начало": "Монахур",
+      "Спасибо": "Микулик",
+      "Подходи": "Чипинда",
+      "Выходи": "Чипинда",
+      "Пожалуйста": "Августина",
+      "Внимание": "Бикаса",
+      "Мне это не нравится": "Бла бла бла бла",
+      "Не приятно": "Бла бла бла бла",
+      "1": "го",
+      "2": "Ми",
+      "3": "Ки",
+      "4": "Банан",
+      "5": "Зять",
+      "6": "Жопа",
+      "7": "Ебанутая",
+      "8": "Гофра",
+      "9": "Апож",
+      "10": "Зернадцать",
+      "Плюс": "Алифак",
+      "Минус": "Факали",
+      "Умножение": "Мегапалях",
+      "Деление": "Дудаплях",
+      "Корень": "Киш",
+      "Процент": "Динах",
+      "Мама": "Момо",
+      "Папа": "Попо",
+      "Брат": "Брот",
+      "Сестра": "Состро",
+      "Бабушка": "Бобошко",
+      "Дедушка": "Додошко",
+      "Дядя": "Додо",
+      "Тётя": "Тото",
+      "Сын": "Иопанисир",
+      "Дочь": "Гуч",
+      "Зять": "Пятёрик",
+      "Шурин": "Оласпайс",
+      "Красный": "Крёккондель",
+      "Оранжевый": "Олида",
+      "Жёлтый": "Жирность",
+      "Зелёный": "Злобень",
+      "Голубой": "Голики",
+      "Синий": "Сирунчики",
+      "Фиолетовый": "Фармацевтика",
+      "Белый": "Бэнтэн",
+      "Чёрный": "Чиривички",
+      "Нежно-малиновый": "Сыр",
+      "Я": "Зю",
+      "Мы": "Зюзя",
+      "Ты": "Зюк",
+      "Вы": "Зюки",
+      "Он": "Зь",
+      "Она": "Зь",
+      "Они": "Зь",
+      "Мхний": "Зюзойни",
+      "Евоный": "Зазайны",
+      "Хуй": "Транки",
+      "Пидор": "Негодник",
+      "Уёбок": "Подели",
+      "Сын иллюхи": "Тифтарыйк",
+      "Блять": "Ё",
+      "Ебать": "Транкеритъ",
+      "Сука": "Зика",
+      "Долбоёб": "Топик",
+      "Хуесос": "Транквилизатор",
+      "Друн": "Тифтарик",
+      "Лекарьня": "Хаммам",
+      "Спасибо, хорошо": "Микулик, бе",
+      "Столица": "Мурино",
+      "Бэм бэм бэм чэм чэм чэм чэм": "Бэм бэм бэм чэм чэм чэм чэм",
+      "Хлыст хлыст": "Хлыст хлыст",
+      "Я уже красный": "Зю ежу крыжондель",
+      "О май гад": "У зюзни Арут",
+      "Привет Артур": "Татули Арут",
+      "Сливы": "Сюси",
+      "МАЙ": "АА",
+      "НЭЗ": "НЕТ",
+      "Штаны": "Лоберты",
+      "Кроссовки": "Алепон",
+      "Майка": "Букаке",
+      "Футболка": "Букаке",
+      "Шарф": "Ручек",
+      "Толстовка": "Доргана",
+      "Носок": "Влиж",
+      "Куртка": "Увяжа",
+      "Шапка": "Корстакар",
+      "Кровать": "Лорим",
+      "Микроволновая": "Миктра",
+      "Зубная щетка": "Зубань",
+      "Лампа": "Лумар",
+      "Холодильник": "Фрисол",
+      "Стол": "Таврес",
+      "Чайник": "Кетора",
+      "Зеркало": "Жако",
+      "Хлеб": "Марки",
+      "Суп": "Сонева",
+      "Сыр": "Турвик",
+      "Яблоко": "Глами",
+      "Картошка": "Расту",
+      "Молоко": "Великас",
+      "Рыба": "Чирда",
+      "Чай": "Корчун",
+      "Кошка": "Лорфик",
+      "Собака": "Братон",
+      "Птица": "Миваро",
+      "Лошадь": "Кустар",
+      "Корова": "Фелуки",
+      "Зяля": "Жантик",
+      "Медведь": "Торвель",
+      "Лиса": "Сирако"
+    };
+
+    // ---------- Состояние ----------
+    let dictionary = JSON.parse(localStorage.getItem('lebatoDict')) || BUILTIN_DICT;
+    if (Object.keys(dictionary).length === 0) {
+      dictionary = BUILTIN_DICT;
+      localStorage.setItem('lebatoDict', JSON.stringify(dictionary));
+    }
+
+    function saveDict() {
+      localStorage.setItem('lebatoDict', JSON.stringify(dictionary));
+      renderDict();
+    }
+
+    function renderDict() {
+      const list = document.getElementById('dictionaryList');
+      const entries = Object.entries(dictionary);
+      if (entries.length === 0) {
+        list.innerHTML = '<p style="color:gray">Пока нет слов.</p>';
+        return;
+      }
+      list.innerHTML = entries.map(([src, leb]) => 
+        `<div class="dict-entry">
+          <span><b>${src}</b> → ${leb}</span>
+          <button class="delete-btn" onclick="deleteWord('${src.replace(/'/g, "\\'")}')">X</button>
+        </div>`
+      ).join('');
+    }
+
+    function addWord() {
+      const src = document.getElementById('newSrc').value.trim();
+      const leb = document.getElementById('newLeb').value.trim();
+      if (!src || !leb) return alert('Заполни оба поля');
+      dictionary[src] = leb;
+      saveDict();
+      document.getElementById('newSrc').value = '';
+      document.getElementById('newLeb').value = '';
+    }
+
+    function deleteWord(src) {
+      delete dictionary[src];
+      saveDict();
+    }
+
+    function exportDict() {
+      const dataStr = JSON.stringify(dictionary, null, 2);
+      navigator.clipboard.writeText(dataStr).then(() => alert('Словарь скопирован в буфер обмена!'));
+    }
+
+    function importDictPrompt() {
+      const jsonStr = prompt('Вставь JSON словаря:');
+      if (!jsonStr) return;
+      try {
+        const imported = JSON.parse(jsonStr);
+        dictionary = { ...dictionary, ...imported };
+        saveDict();
+        alert('Словарь обновлён!');
+      } catch (e) {
+        alert('Некорректный JSON');
+      }
+    }
+
+    // ---------- Перевод через Yandex GPT API ----------
+    async function translateText() {
+      if (Object.keys(dictionary).length === 0) return alert('Добавь хотя бы 2-3 слова в словарь.');
+
+      const inputText = document.getElementById('inputText').value.trim();
+      if (!inputText) return alert('Введи текст для перевода');
+
+      const dictEntries = Object.entries(dictionary)
+        .map(([s, l]) => `${s} = ${l}`)
+        .join('\n');
+
+      const systemPrompt = `Ты — носитель и создатель искусственного языка "Лебато Брозо". 
+Вот известные переводы слов с русского на Лебато Брозо:
+${dictEntries}
+
+Переведи следующую фразу с русского на Лебато Брозо, используя известные слова. Если слова нет — придумай новое, похожее по стилю (длина, окончания, фонетика). Выведи только перевод, без пояснений.`;
+
+      const btn = document.getElementById('translateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Перевожу...';
+
+      try {
+        const response = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Api-Key ${YA_KEY}`,
+            'x-folder-id': FOLDER_ID
+          },
+          body: JSON.stringify({
+            modelUri: `gpt://${FOLDER_ID}/yandexgpt-lite`,
+            completionOptions: {
+              stream: false,
+              temperature: 0.7,
+              maxTokens: 200
+            },
+            messages: [
+              { role: 'system', text: systemPrompt },
+              { role: 'user', text: inputText }
+            ]
+          })
+        });
+
+        const data = await response.json();
+        if (data.result && data.result.alternatives && data.result.alternatives[0]) {
+          document.getElementById('outputText').value = data.result.alternatives[0].message.text.trim();
+        } else {
+          throw new Error(JSON.stringify(data));
+        }
+      } catch (e) {
+        alert('Ошибка: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Перевести (придумать слова)';
+      }
+    }
+
+    renderDict();
+  </script>
+</body>
+</html>
